@@ -1,0 +1,29 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Ignore all dataset images
+/data/raw/ham10000/images/*.jpg
+/data/raw/ham10000/images/*.jpeg
+/data/raw/ham10000/images/*.png
+/data/raw/ham10000/images/*.JPG
+
+# Generated datasets and processed data
+data/processed/
+
+# Model checkpoints
+*.pth
+*.pt
+*.h5
+*.keras
+*.onnx
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment variables
+.env
