@@ -1,0 +1,25 @@
+{
+    "fitness": 0.22448866039607346,
+    "generation": 3,
+    "architecture": {
+        "num_blocks": 2,
+        "filters": [
+            128,
+            256
+        ],
+        "kernel_sizes": [
+            5,
+            3
+        ],
+        "activations": [
+            "relu",
+            "leaky_relu"
+        ],
+        "pooling": [
+            "max",
+            "avg"
+        ],
+        "dropout": 0.3,
+        "fc_units": 256
+    }
+}
