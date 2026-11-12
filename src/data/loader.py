@@ -19,7 +19,7 @@ def create_dataloaders(
     num_workers=0
 ):
 
-    # Create datasets
+    
     train_dataset = HAM10000Dataset(
         metadata_file=train_csv,
         image_dir=image_dir,
@@ -38,10 +38,10 @@ def create_dataloaders(
         transform=get_test_transforms()
     )
 
-    # GPU memory optimization
+    
     pin_memory = torch.cuda.is_available()
 
-    # Create DataLoaders
+    
     train_loader = DataLoader(
         train_dataset,
         batch_size=batch_size,

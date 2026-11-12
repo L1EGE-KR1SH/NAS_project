@@ -10,7 +10,7 @@ def calculate_class_weights(metadata_path, device):
 
     metadata = pd.read_csv(metadata_path)
 
-    # Count samples in the fixed class order
+    
     class_counts = (
         metadata["dx"]
         .value_counts()

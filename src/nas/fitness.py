@@ -17,7 +17,7 @@ DEVICE = torch.device(
 EPOCHS = 3
 LEARNING_RATE = 0.001
 
-# Load datasets only once
+
 _loaders = None
 
 
@@ -59,7 +59,7 @@ def evaluate_fitness(architecture):
         weight_decay=0.0001
     )
 
-    # Mixed precision
+    
     scaler = torch.amp.GradScaler(
     "cuda",
     enabled=(DEVICE.type == "cuda")
@@ -114,7 +114,7 @@ def evaluate_fitness(architecture):
             f"| Time: {epoch_time:.1f}s"
         )
 
-    # Validation
+    
     model.eval()
 
     all_predictions = []

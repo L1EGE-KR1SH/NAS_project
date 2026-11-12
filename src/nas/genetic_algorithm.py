@@ -8,11 +8,6 @@ from src.models.nas_cnn import (
     validate_architecture
 )
 
-
-# ==========================================
-# 1. INITIALIZE POPULATION
-# ==========================================
-
 def initialize_population(population_size=10):
 
     population = []
@@ -21,11 +16,6 @@ def initialize_population(population_size=10):
         population.append(sample_architecture())
 
     return population
-
-
-# ==========================================
-# 2. TOURNAMENT SELECTION
-# ==========================================
 
 def tournament_selection(population, fitnesses, tournament_size=3):
 
@@ -47,14 +37,7 @@ def tournament_selection(population, fitnesses, tournament_size=3):
 
     return copy.deepcopy(population[winner])
 
-
-# ==========================================
-# 3. CROSSOVER
-# ==========================================
-
-def crossover(parent1, parent2):
-
-    # Choose the number of blocks from either parent
+def crossover(parent1, parent2):    
     num_blocks = random.choice([
         parent1["num_blocks"],
         parent2["num_blocks"]
@@ -89,7 +72,7 @@ def crossover(parent1, parent2):
 
             child[key].append(random.choice(available))
 
-    # Inherit classifier properties
+    
     child["dropout"] = random.choice([
         parent1["dropout"],
         parent2["dropout"]
@@ -105,9 +88,9 @@ def crossover(parent1, parent2):
     return child
 
 
-# ==========================================
-# 4. MUTATION
-# ==========================================
+
+
+
 
 def mutate(architecture, mutation_rate=0.15):
 
@@ -116,7 +99,7 @@ def mutate(architecture, mutation_rate=0.15):
 
     child = copy.deepcopy(architecture)
 
-    # Mutate number of blocks
+    
     if random.random() < mutation_rate:
 
         child["num_blocks"] = random.choice(
@@ -139,7 +122,7 @@ def mutate(architecture, mutation_rate=0.15):
 
             child[key] = child[key][:new_blocks]
 
-    # Mutate individual block genes
+    
     for key in [
         "filters",
         "kernel_sizes",
@@ -154,7 +137,7 @@ def mutate(architecture, mutation_rate=0.15):
                     SEARCH_SPACE[key]
                 )
 
-    # Mutate classifier properties
+    
     if random.random() < mutation_rate:
         child["dropout"] = random.choice(
             SEARCH_SPACE["dropout"]
@@ -170,9 +153,9 @@ def mutate(architecture, mutation_rate=0.15):
     return child
 
 
-# ==========================================
-# 5. CREATE NEXT GENERATION
-# ==========================================
+
+
+
 
 def create_next_generation(
     population,
@@ -191,20 +174,20 @@ def create_next_generation(
     if any(score is None for score in fitnesses):
         raise ValueError("All candidates must have fitness scores")
 
-    # Sort candidates by fitness
+    
     ranked_indices = sorted(
         range(len(population)),
         key=lambda i: fitnesses[i],
         reverse=True
     )
 
-    # Preserve best candidates
+    
     new_population = [
         copy.deepcopy(population[i])
         for i in ranked_indices[:elite_size]
     ]
 
-    # Generate remaining candidates
+    
     while len(new_population) < population_size:
 
         parent1 = tournament_selection(

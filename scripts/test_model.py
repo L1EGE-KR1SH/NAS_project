@@ -18,18 +18,18 @@ def main():
 
     model = BaselineCNN(num_classes=7).to(device)
 
-    # Generate a dummy batch
+    
     dummy_input = torch.randn(
         32, 3, 224, 224
     ).to(device)
 
-    # Forward pass
+    
     model.eval()
 
     with torch.no_grad():
         output = model(dummy_input)
 
-    # Count parameters
+    
     total_parameters = sum(
         p.numel() for p in model.parameters()
     )

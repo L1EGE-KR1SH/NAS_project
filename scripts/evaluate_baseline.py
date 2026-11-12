@@ -13,10 +13,6 @@ from src.models.cnn import BaselineCNN
 from src.data.loader import create_dataloaders
 from src.evaluation.metrics import calculate_metrics
 
-# -----------------------------
-# CONFIGURATION
-# -----------------------------
-
 TRAIN_CSV = "data/splits/train.csv"
 VAL_CSV = "data/splits/val.csv"
 TEST_CSV = "data/splits/test.csv"
@@ -35,19 +31,10 @@ CLASS_NAMES = [
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-
-# -----------------------------
-# DEVICE
-# -----------------------------
-
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 print("Device:", device)
 
-
-# -----------------------------
-# LOAD DATA
-# -----------------------------
 
 _, _, test_loader = create_dataloaders(
     train_csv=TRAIN_CSV,
@@ -60,10 +47,6 @@ _, _, test_loader = create_dataloaders(
 
 print("Test samples:", len(test_loader.dataset))
 
-
-# -----------------------------
-# LOAD MODEL
-# -----------------------------
 
 checkpoint = torch.load(
     CHECKPOINT_PATH,
@@ -81,10 +64,6 @@ print("Checkpoint epoch:", checkpoint["epoch"])
 print("Best validation F1:", checkpoint["best_val_macro_f1"])
 
 
-# -----------------------------
-# TEST EVALUATION
-# -----------------------------
-
 all_predictions = []
 all_labels = []
 
@@ -101,10 +80,6 @@ with torch.inference_mode():
         all_predictions.extend(predictions.cpu().tolist())
         all_labels.extend(labels.tolist())
 
-
-# -----------------------------
-# CALCULATE METRICS
-# -----------------------------
 
 results = calculate_metrics(
     y_true=all_labels,
@@ -129,10 +104,6 @@ print("\n========== CLASSIFICATION REPORT ==========")
 print(results["classification_report"])
 
 
-# -----------------------------
-# SAVE RESULTS
-# -----------------------------
-
 report_path = os.path.join(OUTPUT_DIR, "classification_report.txt")
 
 with open(report_path, "w") as f:
@@ -153,10 +124,6 @@ metrics_to_save = {
 with open(os.path.join(OUTPUT_DIR, "metrics.json"), "w") as f:
     json.dump(metrics_to_save, f, indent=4)
 
-
-# -----------------------------
-# CONFUSION MATRIX
-# -----------------------------
 
 matrix = results["confusion_matrix"]
 

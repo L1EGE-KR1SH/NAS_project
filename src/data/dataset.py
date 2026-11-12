@@ -25,7 +25,7 @@ class HAM10000Dataset(Dataset):
         self.image_dir = Path(image_dir)
         self.transform = transform
 
-        # Validate required columns
+        
         required_columns = {"image_id", "dx"}
 
         if not required_columns.issubset(self.metadata.columns):
@@ -33,7 +33,7 @@ class HAM10000Dataset(Dataset):
                 f"Metadata must contain {required_columns}"
             )
 
-        # Validate diagnostic labels
+        
         unknown_labels = (
             set(self.metadata["dx"].dropna().unique())
             - set(CLASS_MAPPING.keys())
@@ -50,7 +50,7 @@ class HAM10000Dataset(Dataset):
         if self.metadata["image_id"].isna().any():
             raise ValueError("Missing image IDs found.")
 
-        # Convert diagnostic labels into integers
+        
         self.metadata["label"] = (
             self.metadata["dx"].map(CLASS_MAPPING)
         )
@@ -72,10 +72,10 @@ class HAM10000Dataset(Dataset):
                 f"Image not found: {image_path}"
             )
 
-        # Load image
+        
         image = Image.open(image_path).convert("RGB")
 
-        # Apply transformations
+        
         if self.transform is not None:
             image = self.transform(image)
 

@@ -21,11 +21,6 @@ from src.models.nas_cnn import NASCNN
 from src.data.loader import create_dataloaders
 from src.data.dataset import CLASS_MAPPING
 
-
-# ==========================================
-# CONFIGURATION
-# ==========================================
-
 DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
@@ -43,12 +38,6 @@ NUM_WORKERS = 0
 print("Device:", DEVICE)
 
 
-# ==========================================
-# LOAD TEST DATA
-# ==========================================
-
-# Reuse the existing data pipeline.
-# Training and validation loaders are discarded.
 _, _, test_loader = create_dataloaders(
     train_csv="data/splits/train.csv",
     val_csv="data/splits/val.csv",
@@ -60,10 +49,6 @@ _, _, test_loader = create_dataloaders(
 
 print("Test samples:", len(test_loader.dataset))
 
-
-# ==========================================
-# LOAD CHECKPOINT
-# ==========================================
 
 checkpoint = torch.load(
     CHECKPOINT_PATH,
@@ -87,10 +72,6 @@ print("Best validation Macro F1:",
 
 print("Architecture:", architecture)
 
-
-# ==========================================
-# TEST EVALUATION
-# ==========================================
 
 all_labels = []
 all_predictions = []
@@ -131,9 +112,6 @@ with torch.no_grad():
             )
 
 
-# ==========================================
-# CALCULATE METRICS
-# ==========================================
 
 accuracy = accuracy_score(
     all_labels,
@@ -174,9 +152,6 @@ weighted_f1 = f1_score(
 )
 
 
-# ==========================================
-# DISPLAY RESULTS
-# ==========================================
 
 print("\n" + "=" * 55)
 print("NAS MODEL - FINAL TEST RESULTS")
@@ -190,9 +165,6 @@ print(f"Macro F1:          {macro_f1:.4f}")
 print(f"Weighted F1:       {weighted_f1:.4f}")
 
 
-# ==========================================
-# CLASSIFICATION REPORT
-# ==========================================
 
 class_names = [
     name for name, index in sorted(
@@ -219,10 +191,6 @@ report_df.to_csv(
     OUTPUT_DIR / "nas_classification_report.csv"
 )
 
-
-# ==========================================
-# CONFUSION MATRIX
-# ==========================================
 
 cm = confusion_matrix(
     all_labels,
@@ -255,10 +223,6 @@ plt.savefig(
 plt.close()
 
 
-# ==========================================
-# SAVE METRICS
-# ==========================================
-
 summary = {
     "accuracy": accuracy,
     "balanced_accuracy": balanced_acc,
@@ -273,10 +237,6 @@ pd.DataFrame([summary]).to_csv(
     index=False
 )
 
-
-# ==========================================
-# COMPLETION
-# ==========================================
 
 print("\n" + "=" * 55)
 print("NAS MODEL EVALUATION COMPLETED")

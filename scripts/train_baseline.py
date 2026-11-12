@@ -14,10 +14,8 @@ from src.training.loss import get_loss_function
 from src.training.optimizer import get_optimizer
 from src.training.trainer import train_one_epoch, evaluate
 
-
 def main():
 
-    # Configuration
     EPOCHS = 15
     BATCH_SIZE = 32
     LEARNING_RATE = 0.001
@@ -30,7 +28,6 @@ def main():
 
     print("Training on:", device)
 
-    # Paths
     data_dir = PROJECT_ROOT / "data"
     image_dir = data_dir / "raw/ham10000/images"
 
@@ -41,7 +38,6 @@ def main():
     checkpoint_dir = PROJECT_ROOT / "outputs/checkpoints"
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
-    # DataLoaders
     train_loader, val_loader, test_loader = create_dataloaders(
         train_csv,
         val_csv,
@@ -51,10 +47,8 @@ def main():
         num_workers=NUM_WORKERS
     )
 
-    # Model
     model = BaselineCNN(num_classes=7).to(device)
 
-    # Loss and optimizer
     criterion, class_weights = get_loss_function(
         train_csv,
         device
@@ -83,7 +77,6 @@ def main():
     epochs_without_improvement = 0
     history = []
 
-    # Training loop
     for epoch in range(EPOCHS):
 
         print(f"\n{'=' * 50}")
@@ -130,7 +123,6 @@ def main():
             "learning_rate": current_lr
         })
 
-        # Save best model using validation macro F1
         if val_metrics["macro_f1"] > best_f1:
 
             best_f1 = val_metrics["macro_f1"]
@@ -161,7 +153,6 @@ def main():
             print("\nEarly stopping triggered.")
             break
 
-    # Save training history
     history_path = PROJECT_ROOT / "outputs/baseline_history.csv"
     history_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -171,10 +162,6 @@ def main():
     print("Best validation macro F1:", best_f1)
     print("Checkpoint:", checkpoint_dir / "baseline_best.pth")
     print("History:", history_path)
-
-    # Test set is deliberately not evaluated here.
-    # We will evaluate it only after finalizing the model.
-
 
 if __name__ == "__main__":
     main()

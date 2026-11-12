@@ -17,11 +17,6 @@ from src.nas.genetic_algorithm import (
 from src.nas.fitness import evaluate_fitness
 from src.models.nas_cnn import NASCNN
 
-
-# --------------------------------------------------
-# CONFIGURATION
-# --------------------------------------------------
-
 POPULATION_SIZE = 10
 GENERATIONS = 3
 ELITE_SIZE = 2
@@ -38,10 +33,6 @@ HISTORY_FILE = OUTPUT_DIR / "search_history.csv"
 BEST_FILE = OUTPUT_DIR / "best_architecture.json"
 
 
-# --------------------------------------------------
-# REPRODUCIBILITY
-# --------------------------------------------------
-
 random.seed(SEED)
 np.random.seed(SEED)
 torch.manual_seed(SEED)
@@ -53,20 +44,11 @@ print("Device:", torch.cuda.get_device_name(0)
       if torch.cuda.is_available() else "CPU")
 
 
-# --------------------------------------------------
-# ARCHITECTURE CACHE
-# --------------------------------------------------
-
 fitness_cache = {}
 
 
 def architecture_key(architecture):
     return json.dumps(architecture, sort_keys=True)
-
-
-# --------------------------------------------------
-# FITNESS EVALUATION
-# --------------------------------------------------
 
 def get_fitness(architecture):
 
@@ -91,10 +73,6 @@ def get_fitness(architecture):
     return fitness
 
 
-# --------------------------------------------------
-# SAVE SEARCH HISTORY
-# --------------------------------------------------
-
 def save_history(history):
 
     with open(HISTORY_FILE, "w", newline="") as file:
@@ -114,10 +92,6 @@ def save_history(history):
         writer.writerows(history)
 
 
-# --------------------------------------------------
-# MAIN NAS SEARCH
-# --------------------------------------------------
-
 def run_nas():
 
     print("\nStarting Neural Architecture Search")
@@ -131,10 +105,6 @@ def run_nas():
     best_fitness = -1
     best_architecture = None
 
-    # ----------------------------------------------
-    # GENERATION LOOP
-    # ----------------------------------------------
-
     for generation in range(GENERATIONS):
 
         print("\n" + "=" * 55)
@@ -143,9 +113,6 @@ def run_nas():
 
         fitnesses = []
 
-        # ------------------------------------------
-        # EVALUATE POPULATION
-        # ------------------------------------------
 
         for index, architecture in enumerate(population):
 
@@ -200,9 +167,6 @@ def run_nas():
 
                 print("NEW BEST ARCHITECTURE SAVED!")
 
-        # ------------------------------------------
-        # GENERATION SUMMARY
-        # ------------------------------------------
 
         print("\nGeneration Summary")
 
@@ -219,9 +183,6 @@ def run_nas():
             f"Overall best fitness: {best_fitness:.4f}"
         )
 
-        # ------------------------------------------
-        # CREATE NEXT GENERATION
-        # ------------------------------------------
 
         if generation < GENERATIONS - 1:
 
@@ -232,10 +193,6 @@ def run_nas():
                 elite_size=ELITE_SIZE,
                 mutation_rate=MUTATION_RATE
             )
-
-    # --------------------------------------------------
-    # FINAL RESULTS
-    # --------------------------------------------------
 
     print("\n" + "=" * 55)
     print("NAS SEARCH COMPLETED")

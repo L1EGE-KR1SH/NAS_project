@@ -26,7 +26,7 @@ dataset = HAM10000Dataset(
 print("Dataset length:", len(dataset))
 print("Class mapping:", CLASS_MAPPING)
 
-# Retrieve one sample
+
 image, label = dataset[0]
 
 print("\nSample information:")
@@ -34,7 +34,7 @@ print("Image shape:", image.shape)
 print("Label:", label)
 print("Label name:", list(CLASS_MAPPING.keys())[label])
 
-# Test multiple samples
+
 for i in range(5):
     image, label = dataset[i]
 

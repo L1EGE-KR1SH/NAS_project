@@ -40,7 +40,7 @@ def main():
     print("Validation:", len(val_loader))
     print("Testing:", len(test_loader))
 
-    # Retrieve one training batch
+    
     images, labels = next(iter(train_loader))
 
     print("\nTraining batch:")
@@ -51,7 +51,7 @@ def main():
 
     print("\nGPU available:", torch.cuda.is_available())
 
-    # Verify batch
+    
     assert images.shape == (32, 3, 224, 224)
     assert labels.shape == (32,)
     assert labels.min() >= 0

@@ -2,11 +2,11 @@
 from torchvision import transforms
 
 
-# Image configuration
+
 IMAGE_SIZE = 224
 
-# Initial normalization values.
-# We will revisit these after dataset-level analysis.
+
+
 MEAN = (0.5, 0.5, 0.5)
 STD = (0.5, 0.5, 0.5)
 

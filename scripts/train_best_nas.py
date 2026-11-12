@@ -1,108 +1,107 @@
 
+import json
+import time
 import torch
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
+import torch.nn as nn
+import torch.optim as optim
 
 from pathlib import Path
-from torch.utils.data import DataLoader
-from sklearn.metrics import (
-    accuracy_score,
-    balanced_accuracy_score,
-    precision_score,
-    recall_score,
-    f1_score,
-    classification_report,
-    confusion_matrix
-)
+from sklearn.metrics import f1_score
 
 from src.models.nas_cnn import NASCNN
 from src.data.loader import create_dataloaders
-from src.data.dataset import CLASS_MAPPING
-
-
-# ==========================================
-# CONFIGURATION
-# ==========================================
+from src.training.loss import get_loss_function
 
 DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
 
+EPOCHS = 15
+LEARNING_RATE = 0.001
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-CHECKPOINT_PATH = PROJECT_ROOT / "outputs/checkpoints/best_nas_model.pth"
+BEST_ARCH_FILE = PROJECT_ROOT / "outputs/nas/best_architecture.json"
 
-OUTPUT_DIR = PROJECT_ROOT / "outputs/evaluation/nas"
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+CHECKPOINT_DIR = PROJECT_ROOT / "outputs/checkpoints"
+CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
 
-BATCH_SIZE = 32
-NUM_WORKERS = 0
+CHECKPOINT_FILE = CHECKPOINT_DIR / "best_nas_model.pth"
+
+torch.manual_seed(42)
+
+if torch.cuda.is_available():
+    torch.cuda.manual_seed_all(42)
 
 print("Device:", DEVICE)
 
+with open(BEST_ARCH_FILE, "r") as file:
+    saved_data = json.load(file)
 
-# ==========================================
-# LOAD TEST DATA
-# ==========================================
+architecture = saved_data["architecture"]
 
-# Reuse the existing data pipeline.
-# Training and validation loaders are discarded.
-_, _, test_loader = create_dataloaders(
+print("\nSelected NAS architecture:")
+print(json.dumps(architecture, indent=4))
+
+
+train_loader, val_loader, _ = create_dataloaders(
     train_csv="data/splits/train.csv",
     val_csv="data/splits/val.csv",
     test_csv="data/splits/test.csv",
     image_dir="data/raw/ham10000/images",
-    batch_size=BATCH_SIZE,
-    num_workers=NUM_WORKERS
+    batch_size=32,
+    num_workers=0
 )
-
-print("Test samples:", len(test_loader.dataset))
-
-
-# ==========================================
-# LOAD CHECKPOINT
-# ==========================================
-
-checkpoint = torch.load(
-    CHECKPOINT_PATH,
-    map_location=DEVICE,
-    weights_only=False
-)
-
-architecture = checkpoint["architecture"]
 
 model = NASCNN(architecture).to(DEVICE)
 
-model.load_state_dict(
-    checkpoint["model_state_dict"]
+print(
+    "\nTrainable parameters:",
+    sum(p.numel() for p in model.parameters() if p.requires_grad)
 )
 
-model.eval()
+criterion, class_weights = get_loss_function(
+    metadata_path="data/splits/train.csv",
+    device=DEVICE
+)
 
-print("\nNAS model loaded successfully!")
-print("Best validation Macro F1:",
-      checkpoint["best_val_macro_f1"])
+print("Class weights:", class_weights)
 
-print("Architecture:", architecture)
+optimizer = optim.AdamW(
+    model.parameters(),
+    lr=LEARNING_RATE,
+    weight_decay=0.0001
+)
 
+scheduler = optim.lr_scheduler.ReduceLROnPlateau(
+    optimizer,
+    mode="max",
+    factor=0.5,
+    patience=3
+)
 
-# ==========================================
-# TEST EVALUATION
-# ==========================================
+scaler = torch.amp.GradScaler(
+    "cuda",
+    enabled=(DEVICE.type == "cuda")
+)
 
-all_labels = []
-all_predictions = []
+best_f1 = -1.0
+history = []
 
-with torch.no_grad():
+for epoch in range(EPOCHS):
 
-    for batch_index, (images, labels) in enumerate(test_loader):
+    epoch_start = time.time()
 
-        images = images.to(
-            DEVICE,
-            non_blocking=True
-        )
+    model.train()
+
+    running_loss = 0.0
+
+    for images, labels in train_loader:
+
+        images = images.to(DEVICE, non_blocking=True)
+        labels = labels.to(DEVICE, non_blocking=True)
+
+        optimizer.zero_grad(set_to_none=True)
 
         with torch.amp.autocast(
             device_type="cuda",
@@ -110,176 +109,93 @@ with torch.no_grad():
         ):
 
             outputs = model(images)
+            loss = criterion(outputs, labels)
 
-        predictions = torch.argmax(
-            outputs,
-            dim=1
-        )
+        scaler.scale(loss).backward()
+        scaler.step(optimizer)
+        scaler.update()
 
-        all_predictions.extend(
-            predictions.cpu().numpy()
-        )
+        running_loss += loss.item()
 
-        all_labels.extend(
-            labels.numpy()
-        )
+    train_loss = running_loss / len(train_loader)
 
-        if (batch_index + 1) % 10 == 0:
-            print(
-                f"Processed {batch_index + 1}/"
-                f"{len(test_loader)} batches"
-            )
+    model.eval()
 
+    all_predictions = []
+    all_labels = []
 
-# ==========================================
-# CALCULATE METRICS
-# ==========================================
+    with torch.no_grad():
 
-accuracy = accuracy_score(
-    all_labels,
-    all_predictions
-)
+        for images, labels in val_loader:
 
-balanced_acc = balanced_accuracy_score(
-    all_labels,
-    all_predictions
-)
+            images = images.to(DEVICE, non_blocking=True)
 
-macro_precision = precision_score(
-    all_labels,
-    all_predictions,
-    average="macro",
-    zero_division=0
-)
+            with torch.amp.autocast(
+                device_type="cuda",
+                enabled=(DEVICE.type == "cuda")
+            ):
 
-macro_recall = recall_score(
-    all_labels,
-    all_predictions,
-    average="macro",
-    zero_division=0
-)
+                outputs = model(images)
 
-macro_f1 = f1_score(
-    all_labels,
-    all_predictions,
-    average="macro",
-    zero_division=0
-)
+            predictions = torch.argmax(outputs, dim=1)
 
-weighted_f1 = f1_score(
-    all_labels,
-    all_predictions,
-    average="weighted",
-    zero_division=0
-)
+            all_predictions.extend(predictions.cpu().numpy())
+            all_labels.extend(labels.numpy())
 
-
-# ==========================================
-# DISPLAY RESULTS
-# ==========================================
-
-print("\n" + "=" * 55)
-print("NAS MODEL - FINAL TEST RESULTS")
-print("=" * 55)
-
-print(f"Accuracy:          {accuracy:.4f}")
-print(f"Balanced Accuracy: {balanced_acc:.4f}")
-print(f"Macro Precision:   {macro_precision:.4f}")
-print(f"Macro Recall:      {macro_recall:.4f}")
-print(f"Macro F1:          {macro_f1:.4f}")
-print(f"Weighted F1:       {weighted_f1:.4f}")
-
-
-# ==========================================
-# CLASSIFICATION REPORT
-# ==========================================
-
-class_names = [
-    name for name, index in sorted(
-        CLASS_MAPPING.items(),
-        key=lambda item: item[1]
+    val_f1 = f1_score(
+        all_labels,
+        all_predictions,
+        average="macro",
+        zero_division=0
     )
-]
 
-report = classification_report(
-    all_labels,
-    all_predictions,
-    labels=list(range(len(class_names))),
-    target_names=class_names,
-    output_dict=True,
-    zero_division=0
-)
+    scheduler.step(val_f1)
 
-report_df = pd.DataFrame(report).transpose()
+    epoch_time = time.time() - epoch_start
 
-print("\nCLASSIFICATION REPORT")
-print(report_df.round(4))
+    print(
+        f"\nEpoch {epoch + 1}/{EPOCHS}"
+        f" | Train Loss: {train_loss:.4f}"
+        f" | Val Macro F1: {val_f1:.4f}"
+        f" | Time: {epoch_time:.1f}s"
+    )
 
-report_df.to_csv(
-    OUTPUT_DIR / "nas_classification_report.csv"
-)
+    history.append({
+        "epoch": epoch + 1,
+        "train_loss": train_loss,
+        "val_macro_f1": val_f1
+    })
 
+    if val_f1 > best_f1:
 
-# ==========================================
-# CONFUSION MATRIX
-# ==========================================
+        best_f1 = val_f1
 
-cm = confusion_matrix(
-    all_labels,
-    all_predictions,
-    labels=list(range(len(class_names)))
-)
+        torch.save(
+            {
+                "epoch": epoch + 1,
+                "model_state_dict": model.state_dict(),
+                "optimizer_state_dict": optimizer.state_dict(),
+                "best_val_macro_f1": best_f1,
+                "architecture": architecture
+            },
+            CHECKPOINT_FILE
+        )
 
-plt.figure(figsize=(10, 8))
+        print("Best NAS checkpoint saved!")
 
-sns.heatmap(
-    cm,
-    annot=True,
-    fmt="d",
-    cmap="Blues",
-    xticklabels=class_names,
-    yticklabels=class_names
-)
+import pandas as pd
 
-plt.xlabel("Predicted Label")
-plt.ylabel("True Label")
-plt.title("NAS Model - Test Confusion Matrix")
+history_path = PROJECT_ROOT / "outputs/nas/best_nas_training_history.csv"
 
-plt.tight_layout()
-
-plt.savefig(
-    OUTPUT_DIR / "nas_confusion_matrix.png",
-    dpi=300
-)
-
-plt.close()
-
-
-# ==========================================
-# SAVE METRICS
-# ==========================================
-
-summary = {
-    "accuracy": accuracy,
-    "balanced_accuracy": balanced_acc,
-    "macro_precision": macro_precision,
-    "macro_recall": macro_recall,
-    "macro_f1": macro_f1,
-    "weighted_f1": weighted_f1
-}
-
-pd.DataFrame([summary]).to_csv(
-    OUTPUT_DIR / "nas_test_metrics.csv",
+pd.DataFrame(history).to_csv(
+    history_path,
     index=False
 )
 
+print("\n" + "=" * 50)
+print("NAS MODEL TRAINING COMPLETED")
+print("=" * 50)
 
-# ==========================================
-# COMPLETION
-# ==========================================
-
-print("\n" + "=" * 55)
-print("NAS MODEL EVALUATION COMPLETED")
-print("=" * 55)
-
-print("Results saved at:", OUTPUT_DIR)
+print(f"Best validation Macro F1: {best_f1:.4f}")
+print("Checkpoint:", CHECKPOINT_FILE)
+print("Training history:", history_path)

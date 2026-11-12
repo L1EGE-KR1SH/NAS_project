@@ -4,9 +4,9 @@ import torch
 import torch.nn as nn
 
 
-# ==========================================
-# 1. NAS SEARCH SPACE
-# ==========================================
+
+
+
 
 SEARCH_SPACE = {
     "num_blocks": [2, 3, 4, 5],
@@ -19,9 +19,9 @@ SEARCH_SPACE = {
 }
 
 
-# ==========================================
-# 2. ARCHITECTURE GENERATOR
-# ==========================================
+
+
+
 
 def sample_architecture():
 
@@ -52,9 +52,9 @@ def sample_architecture():
     return architecture
 
 
-# ==========================================
-# 3. ARCHITECTURE VALIDATION
-# ==========================================
+
+
+
 
 def validate_architecture(config):
 
@@ -92,9 +92,9 @@ def validate_architecture(config):
     return True
 
 
-# ==========================================
-# 4. DYNAMIC CNN MODEL
-# ==========================================
+
+
+
 
 class NASCNN(nn.Module):
 
@@ -114,7 +114,7 @@ class NASCNN(nn.Module):
             out_channels = config["filters"][i]
             kernel_size = config["kernel_sizes"][i]
 
-            # Convolution
+            
             layers.append(
                 nn.Conv2d(
                     in_channels,
@@ -127,13 +127,13 @@ class NASCNN(nn.Module):
 
             layers.append(nn.BatchNorm2d(out_channels))
 
-            # Activation
+            
             if config["activations"][i] == "relu":
                 layers.append(nn.ReLU(inplace=True))
             else:
                 layers.append(nn.LeakyReLU(0.1, inplace=True))
 
-            # Pooling
+            
             if config["pooling"][i] == "max":
                 layers.append(nn.MaxPool2d(kernel_size=2))
             else:
@@ -143,7 +143,7 @@ class NASCNN(nn.Module):
 
         self.features = nn.Sequential(*layers)
 
-        # Adaptive pooling supports different image dimensions
+        
         self.global_pool = nn.AdaptiveAvgPool2d((1, 1))
 
         self.classifier = nn.Sequential(

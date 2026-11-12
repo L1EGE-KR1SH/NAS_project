@@ -9,7 +9,6 @@ from src.nas.genetic_algorithm import (
 from src.models.nas_cnn import NASCNN, validate_architecture
 
 
-# Generate initial population
 population = initialize_population(population_size=10)
 
 print("Initial population:", len(population))
@@ -32,8 +31,6 @@ next_population = create_next_generation(
 
 print("Next generation:", len(next_population))
 
-
-# Verify every generated architecture
 for i, config in enumerate(next_population):
 
     validate_architecture(config)

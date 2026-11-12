@@ -8,7 +8,6 @@ metadata = pd.read_csv(
     "data/raw/ham10000/images/HAM10000_metadata.csv"
 )
 
-# First split: approximately 2/3 training, 1/3 temporary
 split_1 = StratifiedGroupKFold(
     n_splits=3,
     shuffle=True,
@@ -26,7 +25,6 @@ train_indices, temp_indices = next(
 train_df = metadata.iloc[train_indices].copy()
 temp_df = metadata.iloc[temp_indices].copy()
 
-# Second split: divide temporary data into validation and test
 split_2 = StratifiedGroupKFold(
     n_splits=2,
     shuffle=True,
@@ -44,12 +42,11 @@ val_indices, test_indices = next(
 val_df = temp_df.iloc[val_indices].copy()
 test_df = temp_df.iloc[test_indices].copy()
 
-# Save datasets
 train_df.to_csv("data/splits/train.csv", index=False)
 val_df.to_csv("data/splits/val.csv", index=False)
 test_df.to_csv("data/splits/test.csv", index=False)
 
-# Display results
+
 for name, df in [
     ("Train", train_df),
     ("Validation", val_df),
@@ -61,7 +58,7 @@ for name, df in [
     print("\nClass distribution:")
     print(df["dx"].value_counts().sort_index())
 
-# Verify no lesion leakage
+
 train_groups = set(train_df["lesion_id"])
 val_groups = set(val_df["lesion_id"])
 test_groups = set(test_df["lesion_id"])
