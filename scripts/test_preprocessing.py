@@ -14,7 +14,7 @@ from src.data.preprocessing import (
 )
 
 image_path = (
-    "data/raw/ham10000/images/ISIC_0024306.jpg"
+    "C:/Users/kyunm/Desktop/minor_project/data/raw/ham10000/images/ISIC_0024306.jpg"
 )
 
 image = Image.open(image_path).convert("RGB")
